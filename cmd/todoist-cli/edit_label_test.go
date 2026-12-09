@@ -37,7 +37,7 @@ func TestApplyLabelDelta(t *testing.T) {
 	}
 }
 
-// captureLabelsEnv seeds a task t1 with labels kenji, nao and returns a mux that
+// captureLabelsEnv seeds a task t1 with labels home, errand and returns a mux that
 // records the labels sent to the update endpoint.
 func captureLabelsEnv(t *testing.T, gotLabels *[]string) *testEnv {
 	t.Helper()
@@ -54,7 +54,7 @@ func captureLabelsEnv(t *testing.T, gotLabels *[]string) *testEnv {
 	hSeedProject(t, env.conn, "p1", "Work")
 	hSeedTask(t, env.conn, "t1", "Task", "p1", "")
 	if _, err := env.conn.ExecContext(context.Background(),
-		`INSERT INTO task_labels (task_id, label_name) VALUES ('t1','kenji'),('t1','nao')`); err != nil {
+		`INSERT INTO task_labels (task_id, label_name) VALUES ('t1','home'),('t1','errand')`); err != nil {
 		t.Fatalf("seed labels: %v", err)
 	}
 	return env
@@ -67,7 +67,7 @@ func TestEdit_AddLabel_KeepsExisting(t *testing.T) {
 	if _, err := runCmd(t, "edit", "t1", "--add-label", "wip"); err != nil {
 		t.Fatalf("edit --add-label: %v", err)
 	}
-	if want := []string{"kenji", "nao", "wip"}; !reflect.DeepEqual(sorted(got), want) {
+	if want := []string{"errand", "home", "wip"}; !reflect.DeepEqual(sorted(got), want) {
 		t.Errorf("labels sent = %v, want %v", got, want)
 	}
 	// cache reflects the new set
@@ -83,10 +83,10 @@ func TestEdit_RemoveLabel_KeepsRest(t *testing.T) {
 	var got []string
 	captureLabelsEnv(t, &got)
 
-	if _, err := runCmd(t, "edit", "t1", "--remove-label", "kenji"); err != nil {
+	if _, err := runCmd(t, "edit", "t1", "--remove-label", "home"); err != nil {
 		t.Fatalf("edit --remove-label: %v", err)
 	}
-	if want := []string{"nao"}; !reflect.DeepEqual(sorted(got), want) {
+	if want := []string{"errand"}; !reflect.DeepEqual(sorted(got), want) {
 		t.Errorf("labels sent = %v, want %v", got, want)
 	}
 }
@@ -98,7 +98,7 @@ func TestEdit_RemoveAbsentLabel_IsNoop(t *testing.T) {
 	if _, err := runCmd(t, "edit", "t1", "--remove-label", "ghost"); err != nil {
 		t.Fatalf("edit --remove-label absent: %v", err)
 	}
-	if want := []string{"kenji", "nao"}; !reflect.DeepEqual(sorted(got), want) {
+	if want := []string{"errand", "home"}; !reflect.DeepEqual(sorted(got), want) {
 		t.Errorf("labels sent = %v, want %v (unchanged set expected)", got, want)
 	}
 }
@@ -107,10 +107,10 @@ func TestEdit_AddAndRemoveTogether(t *testing.T) {
 	var got []string
 	captureLabelsEnv(t, &got)
 
-	if _, err := runCmd(t, "edit", "t1", "--remove-label", "kenji", "--add-label", "wip"); err != nil {
+	if _, err := runCmd(t, "edit", "t1", "--remove-label", "home", "--add-label", "wip"); err != nil {
 		t.Fatalf("edit combined: %v", err)
 	}
-	if want := []string{"nao", "wip"}; !reflect.DeepEqual(sorted(got), want) {
+	if want := []string{"errand", "wip"}; !reflect.DeepEqual(sorted(got), want) {
 		t.Errorf("labels sent = %v, want %v", got, want)
 	}
 }
